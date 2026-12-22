@@ -1,0 +1,12 @@
+{
+  "appId": "com.pdflocal.pro",
+  "appName": "PDF Local Pro",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#020617",
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
