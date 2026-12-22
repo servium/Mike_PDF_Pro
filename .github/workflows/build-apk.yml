@@ -1,0 +1,67 @@
+name: Compilar PDF Local Pro APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (JDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependencias de Capacitor
+        run: npm install
+
+      - name: Empaquetar librerías para uso 100% offline
+        run: node scripts/bundle-offline.mjs
+
+      - name: Generar proyecto Android nativo
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Generar iconos adaptativos y splash screen
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#020617' --iconBackgroundColorDark '#020617' --splashBackgroundColor '#020617' --splashBackgroundColorDark '#020617'
+
+      - name: Sincronizar app web con Android
+        run: npx cap sync android
+
+      - name: Compilar APK instalable
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../PDF-Local-Pro.apk
+
+      - name: Subir APK como Artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Local-Pro-APK
+          path: PDF-Local-Pro.apk
+          retention-days: 90
+
+      - name: Publicar descarga directa en Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes 2>/dev/null || true
+          gh release create latest PDF-Local-Pro.apk --title "PDF Local Pro (APK)" --notes "APK compilada automáticamente lista para instalar en Android."
